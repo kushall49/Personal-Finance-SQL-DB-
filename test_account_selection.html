@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Test - Account Selection</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            color: white;
+        }
+        .container {
+            background: white;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 30px;
+            border-radius: 10px;
+        }
+        h1 { color: #667eea; }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            margin: 10px 5px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .result {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin-top: 20px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .success { color: #2ecc71; font-weight: bold; }
+        .error { color: #e74c3c; font-weight: bold; }
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Account Selection Test</h1>
+        <p>This page tests the account loading and dropdown functionality.</p>
+        
+        <button onclick="testLogin()">1️⃣ Login as john_doe</button>
+        <button onclick="testLoadAccounts()">2️⃣ Load Accounts</button>
+        <button onclick="testPopulateDropdown()">3️⃣ Populate Dropdown</button>
+        <button onclick="testFullFlow()">🚀 Test Complete Flow</button>
+        
+        <h3>Select Account:</h3>
+        <select id="accountSelect">
+            <option value="">Select Account</option>
+        </select>
+        
+        <div class="result" id="result">Ready to test...</div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        let authToken = localStorage.getItem('authToken');
+        let accountsData = [];
+
+        function log(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            const timestamp = new Date().toLocaleTimeString();
+            const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+            const className = type === 'success' ? 'success' : type === 'error' ? 'error' : '';
+            resultDiv.innerHTML += `<span class="${className}">[${timestamp}] ${icon} ${message}</span>\n`;
+            console.log(`[${timestamp}] ${message}`);
+        }
+
+        function clearLog() {
+            document.getElementById('result').innerHTML = '';
+        }
+
+        async function testLogin() {
+            clearLog();
+            log('🔐 Attempting login as john_doe...');
+            
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: 'john_doe',
+                        password: 'Student123!'
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    authToken = data.data.token;
+                    localStorage.setItem('authToken', authToken);
+                    log(`Login successful! Token: ${authToken.substring(0, 50)}...`, 'success');
+                    log(`User: ${data.data.username}, Role: ${data.data.role}`, 'success');
+                } else {
+                    log(`Login failed: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                log(`Login error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testLoadAccounts() {
+            log('📋 Loading accounts from API...');
+            
+            if (!authToken) {
+                log('No auth token! Please login first.', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/user/accounts`, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`
+                    }
+                });
+
+                const data = await response.json();
+                log(`API Response: ${JSON.stringify(data, null, 2)}`);
+                
+                if (data.success && data.data) {
+                    accountsData = data.data;
+                    log(`Successfully loaded ${accountsData.length} accounts`, 'success');
+                    accountsData.forEach((acc, idx) => {
+                        log(`  Account ${idx + 1}: ${acc.account_name} (ID: ${acc.account_id}, Balance: ₹${acc.balance})`);
+                    });
+                } else {
+                    log('Failed to load accounts', 'error');
+                }
+            } catch (error) {
+                log(`Load accounts error: ${error.message}`, 'error');
+            }
+        }
+
+        function testPopulateDropdown() {
+            log('🔄 Populating dropdown...');
+            
+            const select = document.getElementById('accountSelect');
+            select.innerHTML = '<option value="">Select Account</option>';
+
+            if (!accountsData || accountsData.length === 0) {
+                log('No accounts data available! Load accounts first.', 'error');
+                return;
+            }
+
+            log(`Found ${accountsData.length} accounts to populate`);
+            
+            accountsData.forEach(account => {
+                const option = document.createElement('option');
+                option.value = account.account_id;
+                option.textContent = `${account.account_name} (₹${parseFloat(account.balance).toLocaleString()})`;
+                select.appendChild(option);
+                log(`  Added: ${account.account_name} (ID: ${account.account_id})`);
+            });
+
+            const optionCount = select.options.length - 1; // Minus the default option
+            log(`Dropdown populated with ${optionCount} accounts`, 'success');
+        }
+
+        async function testFullFlow() {
+            clearLog();
+            log('🚀 Starting complete flow test...\n');
+            
+            await testLogin();
+            log('\n');
+            
+            await new Promise(resolve => setTimeout(resolve, 500));
+            await testLoadAccounts();
+            log('\n');
+            
+            await new Promise(resolve => setTimeout(resolve, 500));
+            testPopulateDropdown();
+            log('\n');
+            
+            log('✨ Complete flow test finished!', 'success');
+        }
+
+        // Auto-test on load if token exists
+        window.onload = function() {
+            if (authToken) {
+                log('Found existing token, testing account load...');
+                testLoadAccounts().then(() => {
+                    testPopulateDropdown();
+                });
+            } else {
+                log('No token found. Click "Login" to start testing.');
+            }
+        };
+    </script>
+</body>
+</html>

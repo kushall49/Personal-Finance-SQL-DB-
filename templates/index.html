@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Finance & Expense Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        h1 {
+            color: #667eea;
+            font-size: 28px;
+        }
+        
+        .status {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .status-badge {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .status-badge.connected {
+            background: #28a745;
+            color: white;
+        }
+        
+        .status-badge.disconnected {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            font-size: 16px;
+            color: #6c757d;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .card .amount {
+            font-size: 36px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .card.balance .amount {
+            color: #667eea;
+        }
+        
+        .card.income .amount {
+            color: #28a745;
+        }
+        
+        .card.expense .amount {
+            color: #dc3545;
+        }
+        
+        .card.savings .amount {
+            color: #17a2b8;
+        }
+        
+        .section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background: #f8f9fa;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .transaction-type {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .transaction-type.income {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .transaction-type.expense {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .amount-income {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .amount-expense {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+            font-size: 18px;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-size: 16px;
+            color: #6c757d;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .tab:hover {
+            color: #667eea;
+        }
+        
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: bold;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .account-card {
+            border: 2px solid #dee2e6;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+        
+        .account-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.2);
+        }
+        
+        .account-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .account-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .account-balance {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .account-type {
+            color: #6c757d;
+            font-size: 14px;
+        }
+        
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .refresh-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏦 Personal Finance & Expense Tracker</h1>
+            <div class="status">
+                <span class="status-badge" id="dbStatus">Checking...</span>
+                <button class="refresh-btn" onclick="loadAllData()">🔄 Refresh</button>
+            </div>
+        </header>
+        
+        <div id="error-container"></div>
+        
+        <div class="dashboard">
+            <div class="card balance">
+                <h2>Total Balance</h2>
+                <div class="amount" id="totalBalance">₹0</div>
+                <small>Across all accounts</small>
+            </div>
+            
+            <div class="card income">
+                <h2>Monthly Income</h2>
+                <div class="amount" id="monthlyIncome">₹0</div>
+                <small>Current month</small>
+            </div>
+            
+            <div class="card expense">
+                <h2>Monthly Expenses</h2>
+                <div class="amount" id="monthlyExpenses">₹0</div>
+                <small>Current month</small>
+            </div>
+            
+            <div class="card savings">
+                <h2>Net Savings</h2>
+                <div class="amount" id="netSavings">₹0</div>
+                <small>This month</small>
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('transactions')">📝 Recent Transactions</button>
+                <button class="tab" onclick="switchTab('accounts')">💳 Accounts</button>
+                <button class="tab" onclick="switchTab('budgets')">💰 Budgets</button>
+                <button class="tab" onclick="switchTab('recurring')">🔄 Recurring Payments</button>
+            </div>
+            
+            <div id="transactions-tab" class="tab-content active">
+                <h2>Recent Transactions</h2>
+                <div id="transactions-container" class="loading">Loading transactions...</div>
+            </div>
+            
+            <div id="accounts-tab" class="tab-content">
+                <h2>My Accounts</h2>
+                <div id="accounts-container" class="loading">Loading accounts...</div>
+            </div>
+            
+            <div id="budgets-tab" class="tab-content">
+                <h2>Budget Tracking</h2>
+                <div id="budgets-container" class="loading">Loading budgets...</div>
+            </div>
+            
+            <div id="recurring-tab" class="tab-content">
+                <h2>Recurring Payments</h2>
+                <div id="recurring-container" class="loading">Loading recurring payments...</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        
+        // Check database connection
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                
+                const statusEl = document.getElementById('dbStatus');
+                if (data.database === 'connected') {
+                    statusEl.textContent = '✅ Connected';
+                    statusEl.className = 'status-badge connected';
+                } else {
+                    statusEl.textContent = '❌ Disconnected';
+                    statusEl.className = 'status-badge disconnected';
+                    showError('Database connection failed. Please check MySQL is running.');
+                }
+            } catch (error) {
+                const statusEl = document.getElementById('dbStatus');
+                statusEl.textContent = '❌ Server Offline';
+                statusEl.className = 'status-badge disconnected';
+                showError('Cannot connect to server. Please ensure Flask app is running.');
+            }
+        }
+        
+        // Load dashboard summary
+        async function loadDashboard() {
+            try {
+                const response = await fetch(`${API_BASE}/dashboard?user_id=1`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('totalBalance').textContent = 
+                        `₹${Number(data.data.total_balance).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                    document.getElementById('monthlyIncome').textContent = 
+                        `₹${Number(data.data.monthly_income).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                    document.getElementById('monthlyExpenses').textContent = 
+                        `₹${Number(data.data.monthly_expenses).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                    document.getElementById('netSavings').textContent = 
+                        `₹${Number(data.data.net_savings).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                }
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+        
+        // Load transactions
+        async function loadTransactions() {
+            try {
+                const response = await fetch(`${API_BASE}/transactions?user_id=1&limit=20`);
+                const data = await response.json();
+                
+                const container = document.getElementById('transactions-container');
+                
+                if (data.success && data.data.transactions.length > 0) {
+                    let html = '<table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Account</th><th>Type</th><th>Amount</th></tr></thead><tbody>';
+                    
+                    data.data.transactions.forEach(txn => {
+                        const amountClass = txn.transaction_type === 'income' ? 'amount-income' : 'amount-expense';
+                        const amountPrefix = txn.transaction_type === 'income' ? '+' : '-';
+                        
+                        html += `
+                            <tr>
+                                <td>${new Date(txn.transaction_date).toLocaleDateString('en-IN')}</td>
+                                <td>${txn.description || 'No description'}</td>
+                                <td>${txn.category_name}</td>
+                                <td>${txn.account_name}</td>
+                                <td><span class="transaction-type ${txn.transaction_type}">${txn.transaction_type.toUpperCase()}</span></td>
+                                <td class="${amountClass}">${amountPrefix}₹${Number(txn.amount).toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    html += '</tbody></table>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<p style="text-align: center; color: #6c757d;">No transactions found</p>';
+                }
+            } catch (error) {
+                console.error('Error loading transactions:', error);
+                document.getElementById('transactions-container').innerHTML = 
+                    '<p style="text-align: center; color: #dc3545;">Error loading transactions</p>';
+            }
+        }
+        
+        // Load accounts
+        async function loadAccounts() {
+            try {
+                const response = await fetch(`${API_BASE}/accounts?user_id=1`);
+                const data = await response.json();
+                
+                const container = document.getElementById('accounts-container');
+                
+                if (data.success && data.data.accounts.length > 0) {
+                    let html = '';
+                    
+                    data.data.accounts.forEach(acc => {
+                        html += `
+                            <div class="account-card">
+                                <div class="account-header">
+                                    <div>
+                                        <div class="account-name">${acc.account_name}</div>
+                                        <div class="account-type">${acc.account_type.toUpperCase()} • ${acc.bank_name || 'N/A'}</div>
+                                    </div>
+                                    <div class="account-balance">₹${Number(acc.balance).toLocaleString('en-IN', {minimumFractionDigits: 2})}</div>
+                                </div>
+                                <small style="color: #6c757d;">Account: ${acc.account_number || 'N/A'} • Currency: ${acc.currency}</small>
+                            </div>
+                        `;
+                    });
+                    
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<p style="text-align: center; color: #6c757d;">No accounts found</p>';
+                }
+            } catch (error) {
+                console.error('Error loading accounts:', error);
+                document.getElementById('accounts-container').innerHTML = 
+                    '<p style="text-align: center; color: #dc3545;">Error loading accounts</p>';
+            }
+        }
+        
+        // Load budgets
+        async function loadBudgets() {
+            try {
+                const response = await fetch(`${API_BASE}/budgets?user_id=1`);
+                const data = await response.json();
+                
+                const container = document.getElementById('budgets-container');
+                
+                if (data.success && data.data.budgets.length > 0) {
+                    let html = '';
+                    
+                    data.data.budgets.forEach(budget => {
+                        const statusEmoji = budget.status === 'EXCEEDED' ? '🚫' : 
+                                          budget.status === 'WARNING' ? '⚠️' : '✅';
+                        const statusColor = budget.status === 'EXCEEDED' ? '#dc3545' : 
+                                          budget.status === 'WARNING' ? '#ffc107' : '#28a745';
+                        
+                        html += `
+                            <div class="account-card">
+                                <div class="account-header">
+                                    <div>
+                                        <div class="account-name">${budget.category_name}</div>
+                                        <div class="account-type">Budget: ₹${Number(budget.budget_amount).toLocaleString('en-IN')} • 
+                                        Spent: ₹${Number(budget.spent).toLocaleString('en-IN')} • 
+                                        Remaining: ₹${Number(budget.remaining).toLocaleString('en-IN')}</div>
+                                    </div>
+                                    <div style="color: ${statusColor}; font-size: 24px;">${statusEmoji} ${budget.status}</div>
+                                </div>
+                                <div style="background: #f8f9fa; height: 10px; border-radius: 5px; margin-top: 10px; overflow: hidden;">
+                                    <div style="background: ${statusColor}; height: 100%; width: ${Math.min(budget.percentage_used, 100)}%;"></div>
+                                </div>
+                                <small style="color: #6c757d;">Usage: ${budget.percentage_used}% • Period: ${budget.start_date} to ${budget.end_date}</small>
+                            </div>
+                        `;
+                    });
+                    
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<p style="text-align: center; color: #6c757d;">No budgets found</p>';
+                }
+            } catch (error) {
+                console.error('Error loading budgets:', error);
+                document.getElementById('budgets-container').innerHTML = 
+                    '<p style="text-align: center; color: #dc3545;">Error loading budgets</p>';
+            }
+        }
+        
+        // Load recurring payments
+        async function loadRecurring() {
+            try {
+                const response = await fetch(`${API_BASE}/recurring?user_id=1`);
+                const data = await response.json();
+                
+                const container = document.getElementById('recurring-container');
+                
+                if (data.success && data.data.recurring_payments.length > 0) {
+                    let html = '<table><thead><tr><th>Payment Name</th><th>Amount</th><th>Frequency</th><th>Next Payment</th><th>Days Until Due</th><th>Auto Pay</th></tr></thead><tbody>';
+                    
+                    data.data.recurring_payments.forEach(rp => {
+                        html += `
+                            <tr>
+                                <td>${rp.payment_name}</td>
+                                <td class="amount-expense">₹${Number(rp.amount).toLocaleString('en-IN', {minimumFractionDigits: 2})}</td>
+                                <td>${rp.frequency.toUpperCase()}</td>
+                                <td>${new Date(rp.next_payment_date).toLocaleDateString('en-IN')}</td>
+                                <td>${rp.days_until_due} days</td>
+                                <td>${rp.auto_pay ? '✅ Enabled' : '❌ Disabled'}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    html += '</tbody></table>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<p style="text-align: center; color: #6c757d;">No recurring payments found</p>';
+                }
+            } catch (error) {
+                console.error('Error loading recurring payments:', error);
+                document.getElementById('recurring-container').innerHTML = 
+                    '<p style="text-align: center; color: #dc3545;">Error loading recurring payments</p>';
+            }
+        }
+        
+        // Switch tabs
+        function switchTab(tabName) {
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            // Add active class to selected tab
+            event.target.classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            
+            // Load data for the selected tab
+            if (tabName === 'transactions') loadTransactions();
+            else if (tabName === 'accounts') loadAccounts();
+            else if (tabName === 'budgets') loadBudgets();
+            else if (tabName === 'recurring') loadRecurring();
+        }
+        
+        // Show error message
+        function showError(message) {
+            const container = document.getElementById('error-container');
+            container.innerHTML = `<div class="error">⚠️ ${message}</div>`;
+            setTimeout(() => container.innerHTML = '', 5000);
+        }
+        
+        // Load all data
+        function loadAllData() {
+            checkHealth();
+            loadDashboard();
+            loadTransactions();
+        }
+        
+        // Initialize on page load
+        window.onload = function() {
+            loadAllData();
+        };
+    </script>
+</body>
+</html>
